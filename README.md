@@ -143,6 +143,9 @@ To help with this, the library contains two helper functions:
 - `AddKnownNetworkForCurrentEnvironment` - adds the correct value to `ForwardedHeadersOptions.KnownIPNetworks` for certain known environments
   (see [Known Environments](#known-environments) below).
 
+For Cloudflare only, `app.UseCloudflareForwardedHeaders()` replaces `X-Forwarded-Proto` with the scheme from Cloudflare's `CF-Visitor` header.
+Use it if another proxy between Cloudflare and the application overwrites `X-Forwarded-Proto`. It must be added before `UseForwardedHeaders`.
+
 ```csharp
 app.UseForwardedHeaders(new ForwardedHeadersOptions()
     { ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor }
