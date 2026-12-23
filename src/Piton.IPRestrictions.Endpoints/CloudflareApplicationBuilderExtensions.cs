@@ -1,16 +1,10 @@
-﻿using System.Text.Json;
-
-namespace Piton.IPRestrictions.Endpoints;
+﻿namespace Piton.IPRestrictions.Endpoints;
 
 /// <summary>
 /// Extension methods for <see cref="IApplicationBuilder"/> to use the forwarded headers from Cloudflare.
 /// </summary>
 public static class CloudflareApplicationBuilderExtensions
 {
-    private const string VisitorHeaderName = "CF-Visitor";
-
-    private const string ForwardedProtoHeaderName = "X-Forwarded-Proto";
-
     /// <summary>
     /// Rewrites the scheme that Cloudflare sends in the <c>CF-Visitor</c> header to the <c>X-Forwarded-Proto</c> header,
     /// which the forwarded headers middleware expects. Only use this if the application is behind Cloudflare.
@@ -33,37 +27,6 @@ public static class CloudflareApplicationBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        return app.Use((context, next) =>
-        {
-            RewriteForwardedProto(context.Request.Headers);
-            return next(context);
-        });
-    }
-
-    private static void RewriteForwardedProto(IHeaderDictionary headers)
-    {
-        headers.Remove(ForwardedProtoHeaderName);
-
-        var scheme = GetVisitorScheme(headers[VisitorHeaderName].ToString());
-        if (!string.IsNullOrEmpty(scheme))
-            headers[ForwardedProtoHeaderName] = scheme;
-    }
-
-    /// <summary>
-    /// Gets the scheme from the value of the <c>CF-Visitor</c> header, or <see langword="null"/> if it is missing or invalid.
-    /// </summary>
-    private static string? GetVisitorScheme(string visitor)
-    {
-        if (visitor.Length == 0)
-            return null;
-
-        try
-        {
-            return JsonSerializer.Deserialize(visitor, CloudflareJsonSerializerContext.Default.CloudflareVisitor)?.Scheme;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        return app.UseMiddleware<CloudflareForwardedHeadersMiddleware>();
     }
 }
