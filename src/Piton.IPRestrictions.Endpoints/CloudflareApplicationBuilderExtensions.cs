@@ -23,9 +23,28 @@ public static class CloudflareApplicationBuilderExtensions
     /// See <see href="https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-visitor">Cloudflare HTTP Headers</see>.
     /// </para>
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// This middleware has already been added, or <c>UseForwardedHeaders()</c> has been added before it.
+    /// The latter can't be detected for the overload with <see cref="ForwardedHeadersOptions"/>.
+    /// </exception>
     public static IApplicationBuilder UseCloudflareForwardedHeaders(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
+
+        // Added by UseForwardedHeaders(), but not by UseForwardedHeaders(options)
+        const string forwardedHeadersMiddlewareKey = "ForwardedHeadersAdded";
+
+        if (app.Properties.ContainsKey(forwardedHeadersMiddlewareKey))
+            throw new InvalidOperationException(
+                $"The {nameof(CloudflareForwardedHeadersMiddleware)} must be added before the forwarded headers middleware");
+
+        const string middlewareKey = "__CloudflareForwardedHeadersMiddlewareSet";
+
+        if (app.Properties.ContainsKey(middlewareKey))
+            throw new InvalidOperationException(
+                $"The {nameof(CloudflareForwardedHeadersMiddleware)} has already been added");
+
+        app.Properties[middlewareKey] = true;
 
         return app.UseMiddleware<CloudflareForwardedHeadersMiddleware>();
     }

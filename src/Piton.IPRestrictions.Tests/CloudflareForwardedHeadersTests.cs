@@ -85,6 +85,39 @@ public class CloudflareForwardedHeadersTests
     }
 
     [Fact]
+    public void ShouldThrowIfAddedAfterForwardedHeaders()
+    {
+        using var services = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
+        var app = new ApplicationBuilder(services);
+        app.UseForwardedHeaders();
+
+        var use = () => app.UseCloudflareForwardedHeaders();
+        use.Should().Throw<InvalidOperationException>()
+            .WithMessage("The CloudflareForwardedHeadersMiddleware must be added before the forwarded headers middleware");
+    }
+
+    [Fact]
+    public void ShouldThrowIfAddedTwice()
+    {
+        using var services = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
+        var app = new ApplicationBuilder(services);
+        app.UseCloudflareForwardedHeaders().UseForwardedHeaders(new ForwardedHeadersOptions());
+
+        var use = () => app.UseCloudflareForwardedHeaders();
+        use.Should().Throw<InvalidOperationException>()
+            .WithMessage("The CloudflareForwardedHeadersMiddleware has already been added");
+    }
+
+    [Fact]
+    public void ShouldAllowForwardedHeadersAfterwards()
+    {
+        using var services = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
+
+        var use = () => new ApplicationBuilder(services).UseCloudflareForwardedHeaders().UseForwardedHeaders();
+        use.Should().NotThrow();
+    }
+
+    [Fact]
     public void ShouldRejectNullApplicationBuilder()
     {
         var use = () => ((IApplicationBuilder)null!).UseCloudflareForwardedHeaders();
